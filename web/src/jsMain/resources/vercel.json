@@ -1,9 +1,0 @@
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [
-    {
-      "source": "/web-two-way-radio/server/:path*",
-      "destination": "https://kimtaeeun.site/web-two-way-radio/server/:path*"
-    }
-  ]
-}

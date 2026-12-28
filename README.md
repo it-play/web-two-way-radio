@@ -20,10 +20,10 @@ Chrome으로 http://localhost:3000 을 엽니다. 테스트는 `./gradlew check`
 
 ## 배포
 
-`main`에 푸시하면 GitHub Actions가 바뀐 쪽만 배포합니다.
+`main`에 푸시하면 바뀐 쪽만 배포합니다.
 
-- **웹**: https://web-two-way-radio.vercel.app (`web.yml`)
-- **서버**: https://kimtaeeun.site/web-two-way-radio/server (`server.yml`). 테스트를 통과하면 홈서버의 `~/Downloads/web-two-way-radio`에 올려 Docker로 띄웁니다. 도메인 연결은 [homeserver-setting](https://github.com/snowykte0426/homeserver-setting)의 nginx가 합니다.
+- **웹**: https://web-two-way-radio.vercel.app . Vercel GitHub 앱이 `vercel.json`대로 빌드해 배포합니다. 다른 브랜치에는 미리보기 주소가 생기지만, 서버가 `WEB_ORIGIN`만 받으므로 로그인은 되지 않습니다.
+- **서버**: https://kimtaeeun.site/web-two-way-radio/server . GitHub Actions(`server.yml`)가 테스트를 통과하면 홈서버의 `~/Downloads/web-two-way-radio`에 올려 Docker로 띄웁니다. 도메인 연결은 [homeserver-setting](https://github.com/snowykte0426/homeserver-setting)의 nginx가 합니다.
 
 웹의 HTTP 요청은 Vercel이 서버로 넘기고(`vercel.json`), WebSocket만 서버로 직접 갑니다. 그래서 웹 주소를 바꾸면 `WEB_ORIGIN`도 바꿔야 합니다.
 
@@ -38,7 +38,7 @@ gh secret set SERVER_ENV -e production < .env.production
 gh workflow run server.yml
 ```
 
-나머지 비밀값: `SERVER_HOST`, `SERVER_HOST_KEY`(known_hosts 한 줄), `SERVER_USER`, `SERVER_PASSWORD`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`
+나머지 비밀값: `SERVER_HOST`, `SERVER_HOST_KEY`(known_hosts 한 줄), `SERVER_USER`, `SERVER_PASSWORD`
 
 ### 백업
 

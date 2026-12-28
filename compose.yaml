@@ -1,0 +1,39 @@
+# Local development needs only the database: docker compose up -d db
+services:
+  server:
+    container_name: web-two-way-radio-server
+    build: server
+    restart: unless-stopped
+    mem_limit: 768m
+    depends_on:
+      db: { condition: service_healthy }
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DB_URL: r2dbc:postgresql://db:5432/radio
+      AUDIO_DIR: /data/audio
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50
+    # nginx on the host serves this as https://kimtaeeun.site/web-two-way-radio/server
+    ports: ["127.0.0.1:10106:8080"]
+    volumes: [audio:/data/audio]
+
+  db:
+    container_name: web-two-way-radio-db
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: radio
+      POSTGRES_DB: radio
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-radio}
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: [db:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U radio"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  audio:
+  db:

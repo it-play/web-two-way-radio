@@ -1,0 +1,51 @@
+name: server
+
+on:
+  push:
+    branches: [main]
+    paths: ["server/**", "shared/**", "gradle/**", "*.gradle.kts", "gradle.properties", "compose.yaml", ".github/workflows/server.yml"]
+  # Also applies a changed SERVER_ENV secret.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: server
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://kimtaeeun.site/web-two-way-radio/server/health
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v6
+      - run: docker compose up -d --wait db
+      - run: ./gradlew :shared:jvmTest :server:test :server:installDist
+      - name: Deploy to the home server
+        shell: bash
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_HOST_KEY: ${{ secrets.SERVER_HOST_KEY }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SSHPASS: ${{ secrets.SERVER_PASSWORD }}
+          SERVER_ENV: ${{ secrets.SERVER_ENV }}
+        run: |
+          [[ -n $SERVER_ENV ]] || { echo "::error::SERVER_ENV is empty"; exit 1; }
+          mkdir -p ~/.ssh
+          echo "$SERVER_HOST_KEY" >> ~/.ssh/known_hosts
+          (umask 077 && printf '%s\n' "$SERVER_ENV" > .env)
+          tar -cz .env compose.yaml server/Dockerfile server/deploy.sh server/build/install |
+            sshpass -e ssh "$SERVER_USER@$SERVER_HOST" '
+              set -e
+              mkdir -p ~/Downloads/web-two-way-radio
+              cd ~/Downloads/web-two-way-radio
+              rm -rf server
+              tar -xz
+              bash server/deploy.sh'

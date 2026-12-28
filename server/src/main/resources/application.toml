@@ -1,0 +1,44 @@
+[vaxcer.server]
+port = 8080
+# A silent connection is pinged after this time and closed after twice this time,
+# which also frees the floor when a talking client disappears.
+idle-timeout = "15s"
+
+[vaxcer.server.cors]
+enabled = true
+allowed-origins = ["${WEB_ORIGIN:http://localhost:3000}"]
+allowed-methods = ["GET", "POST", "PUT", "PATCH", "DELETE"]
+allowed-headers = ["Content-Type"]
+allow-credentials = true
+max-age = "30m"
+
+[vaxcer.server.forwarded-headers]
+enabled = true
+
+[vaxcer.data.datasource]
+url = "${DB_URL:r2dbc:postgresql://localhost:5433/radio}"
+username = "radio"
+password = "${DB_PASSWORD:radio}"
+
+[vaxcer.data.flyway]
+enabled = true
+
+[app]
+web-origin = "${WEB_ORIGIN:http://localhost:3000}"
+audio-dir = "${AUDIO_DIR:data/audio}"
+reprocess-cron = "${REPROCESS_CRON:*/5 * * * *}"
+
+[app.admin]
+login-id = "${ADMIN_LOGIN_ID:}"
+password = "${ADMIN_PASSWORD:}"
+
+[app.foundry]
+endpoint = "${FOUNDRY_ENDPOINT:}"
+api-key = "${FOUNDRY_API_KEY:}"
+transcribe-deployment = "${FOUNDRY_TRANSCRIBE_DEPLOYMENT:gpt-transcribe}"
+text-deployment = "${FOUNDRY_TEXT_DEPLOYMENT:}"
+
+[app.vapid]
+public-key = "${VAPID_PUBLIC_KEY:}"
+private-key = "${VAPID_PRIVATE_KEY:}"
+subject = "${VAPID_SUBJECT:}"

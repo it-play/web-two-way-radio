@@ -21,10 +21,9 @@ data class AppProperties(
     data class Foundry(
         val endpoint: String,
         val apiKey: String,
-        val transcribeDeployment: String,
         val textDeployment: String,
     ) {
-        val configured get() = listOf(endpoint, apiKey, transcribeDeployment, textDeployment).all { it.isNotBlank() }
+        val configured get() = listOf(endpoint, apiKey, textDeployment).all { it.isNotBlank() }
     }
 
     data class Vapid(val publicKey: String, val privateKey: String, val subject: String) {

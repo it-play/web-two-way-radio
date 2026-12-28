@@ -267,10 +267,12 @@ class AppTest(
         assertEquals("남풍 완료", clip(corrected).textV1)
         assertEquals("요약", clip(corrected).summary)
         val (speech, text) = FakeFoundry.requests
-        assertEquals("/openai/deployments/gpt-transcribe/audio/transcriptions?api-version=2024-10-21", speech.path)
+        assertEquals("/speechtotext/transcriptions:transcribe?api-version=2025-10-15", speech.path)
         assertEquals("test-key", speech.apiKey)
-        assertContains(speech.body, "name=\"file\"; filename=\"$corrected.webm\"")
-        assertEquals("/openai/v1/responses", text.path)
+        assertContains(speech.body, "name=\"audio\"; filename=\"$corrected.webm\"")
+        assertContains(speech.body, "ko-KR")
+        assertEquals("/anthropic/v1/messages", text.path)
+        assertEquals("test-key", text.apiKey)
         assertContains(text.body, "남풍 완료")
 
         val silent = UUID.randomUUID()
@@ -282,14 +284,22 @@ class AppTest(
 
         val failing = UUID.randomUUID()
         upload(speaker, channelId, failing, text = "원문")
-        FakeFoundry.reset(heard = "x", status = 429)
-        repeat(4) { job.run() }
-        assertEquals(ClipStatus.UPLOADED, clip(failing).status)
+        for (busy in listOf(429, 529)) {
+            FakeFoundry.reset(heard = "x", status = busy)
+            repeat(4) { job.run() }
+            assertEquals(ClipStatus.UPLOADED, clip(failing).status)
+        }
         FakeFoundry.reset(heard = "x", status = 500)
         repeat(4) { job.run() }
         assertEquals(ClipStatus.FAILED to "원문", clip(failing).status to clip(failing).textV1)
         assertEquals(3, FakeFoundry.requests.size)
         assertNotNull(db.sql("SELECT last_error FROM clip WHERE id = :id").bind("id", failing).mapTo<String>().one())
+
+        val refused = UUID.randomUUID()
+        upload(speaker, channelId, refused, text = "원문")
+        FakeFoundry.reset(heard = "x", stopReason = "refusal")
+        repeat(3) { job.run() }
+        assertEquals(ClipStatus.FAILED to null, clip(refused).status to clip(refused).textV2)
     }
 
     private companion object {

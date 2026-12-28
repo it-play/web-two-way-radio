@@ -35,8 +35,7 @@ password = "${ADMIN_PASSWORD:}"
 [app.foundry]
 endpoint = "${FOUNDRY_ENDPOINT:}"
 api-key = "${FOUNDRY_API_KEY:}"
-transcribe-deployment = "${FOUNDRY_TRANSCRIBE_DEPLOYMENT:gpt-transcribe}"
-text-deployment = "${FOUNDRY_TEXT_DEPLOYMENT:}"
+text-deployment = "${FOUNDRY_TEXT_DEPLOYMENT:claude-haiku-5-5}"
 
 [app.vapid]
 public-key = "${VAPID_PUBLIC_KEY:}"

@@ -17,21 +17,23 @@ object FakeFoundry {
     val requests = CopyOnWriteArrayList<Request>()
     @Volatile var status = 200
     @Volatile var heard = ""
+    @Volatile var stopReason = "end_turn"
 
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
         createContext("/") { exchange ->
             val body = exchange.requestBody.readAllBytes().decodeToString()
             requests += Request(
                 exchange.requestURI.toString(),
-                exchange.requestHeaders.getFirst("api-key"),
+                exchange.requestHeaders.run { getFirst("x-api-key") ?: getFirst("Ocp-Apim-Subscription-Key") },
                 exchange.requestHeaders.getFirst("Content-Type"),
                 body,
             )
-            val response = if ("/audio/transcriptions" in exchange.requestURI.path) {
-                """{"text":"$heard"}"""
+            val response = if ("/speechtotext/" in exchange.requestURI.path) {
+                """{"durationMilliseconds":1500,"combinedPhrases":[${if (heard.isEmpty()) "" else """{"text":"$heard"}"""}]}"""
             } else {
-                """{"status":"completed","output":[{"type":"reasoning","summary":[]},{"type":"message","content":
-                   [{"type":"output_text","text":"{\"text\":\"교정: $heard\",\"summary\":\"요약\"}"}]}]}"""
+                """{"type":"message","role":"assistant","stop_reason":"$stopReason","content":[
+                   {"type":"thinking","thinking":"","signature":"x"},
+                   {"type":"text","text":"{\"text\":\"교정: $heard\",\"summary\":\"요약\"}"}]}"""
             }.toByteArray()
             exchange.sendResponseHeaders(status, response.size.toLong())
             exchange.responseBody.use { it.write(response) }
@@ -40,10 +42,11 @@ object FakeFoundry {
     }
     val url = "http://127.0.0.1:${server.address.port}"
 
-    fun reset(heard: String, status: Int = 200) {
+    fun reset(heard: String, status: Int = 200, stopReason: String = "end_turn") {
         requests.clear()
         this.heard = heard
         this.status = status
+        this.stopReason = stopReason
     }
 }
 
